@@ -1,0 +1,433 @@
+const DIFFICULTY_CLUES = {
+  easy: { clues: 45, label: "Easy" },
+  medium: { clues: 36, label: "Medium" },
+  hard: { clues: 28, label: "Hard" },
+  "very-hard": { clues: 22, label: "Very Hard" },
+};
+
+const STORAGE_KEY = "sudoku-stats";
+
+const boardEl = document.getElementById("board");
+const timerEl = document.getElementById("timer");
+const modeLabelEl = document.getElementById("mode-label");
+const notesBtn = document.getElementById("notes-btn");
+const undoBtn = document.getElementById("undo-btn");
+const newGameBtn = document.getElementById("new-game-btn");
+const winModal = document.getElementById("win-modal");
+const winDifficultyEl = document.getElementById("win-difficulty");
+const winTimeEl = document.getElementById("win-time");
+const playAgainBtn = document.getElementById("play-again-btn");
+const statsListEl = document.getElementById("stats-list");
+const difficultyButtons = document.querySelectorAll(".difficulty button");
+
+let initialBoard = [];
+let solution = [];
+let board = [];
+let notes = [];
+let history = [];
+let selectedIndex = -1;
+let notesMode = false;
+let currentDifficulty = "easy";
+let timerInterval = null;
+let secondsElapsed = 0;
+let gameWon = false;
+
+function deepCopyBoard(src) {
+  return src.map((row) => [...row]);
+}
+
+function deepCopyNotes(src) {
+  return src.map((row) => row.map((set) => new Set(set)));
+}
+
+function formatTime(totalSeconds) {
+  const m = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+  const s = (totalSeconds % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function startTimer() {
+  stopTimer();
+  secondsElapsed = 0;
+  timerEl.textContent = "00:00";
+  timerInterval = setInterval(() => {
+    secondsElapsed += 1;
+    timerEl.textContent = formatTime(secondsElapsed);
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function getStats() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveStats(stats) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
+}
+
+function recordWin(difficulty, timeSeconds) {
+  const stats = getStats();
+  const key = difficulty;
+  const current = stats[key] || { games: 0, best: null, total: 0, last: null };
+  current.games += 1;
+  current.total += timeSeconds;
+  current.last = timeSeconds;
+  if (current.best === null || timeSeconds < current.best) {
+    current.best = timeSeconds;
+  }
+  stats[key] = current;
+  saveStats(stats);
+  renderStats();
+}
+
+function renderStats() {
+  const stats = getStats();
+  statsListEl.innerHTML = "";
+  for (const [key, meta] of Object.entries(DIFFICULTY_CLUES)) {
+    const s = stats[key] || { games: 0, best: null, total: 0, last: null };
+    const avg = s.games > 0 ? Math.round(s.total / s.games) : null;
+    const card = document.createElement("div");
+    card.className = "stat-card";
+    card.innerHTML = `
+      <h3>${meta.label}</h3>
+      <p><strong>Games:</strong> ${s.games}</p>
+      <p><strong>Best:</strong> ${s.best !== null ? formatTime(s.best) : "—"}</p>
+      <p><strong>Average:</strong> ${avg !== null ? formatTime(avg) : "—"}</p>
+      <p><strong>Last:</strong> ${s.last !== null ? formatTime(s.last) : "—"}</p>
+    `;
+    statsListEl.appendChild(card);
+  }
+}
+
+function generateFullGrid() {
+  const grid = Array.from({ length: 9 }, () => Array(9).fill(0));
+  const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+  function fill(index) {
+    if (index === 81) return true;
+    const r = Math.floor(index / 9);
+    const c = index % 9;
+    const shuffled = nums.slice().sort(() => Math.random() - 0.5);
+    for (const n of shuffled) {
+      if (isValidPlacement(grid, r, c, n)) {
+        grid[r][c] = n;
+        if (fill(index + 1)) return true;
+        grid[r][c] = 0;
+      }
+    }
+    return false;
+  }
+
+  fill(0);
+  return grid;
+}
+
+function isValidPlacement(grid, r, c, n) {
+  for (let i = 0; i < 9; i++) {
+    if (grid[r][i] === n) return false;
+    if (grid[i][c] === n) return false;
+  }
+  const br = Math.floor(r / 3) * 3;
+  const bc = Math.floor(c / 3) * 3;
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      if (grid[br + i][bc + j] === n) return false;
+    }
+  }
+  return true;
+}
+
+function countSolutions(grid, limit = 2) {
+  let count = 0;
+
+  function solve() {
+    if (count >= limit) return;
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (grid[r][c] === 0) {
+          for (let n = 1; n <= 9; n++) {
+            if (isValidPlacement(grid, r, c, n)) {
+              grid[r][c] = n;
+              solve();
+              grid[r][c] = 0;
+            }
+          }
+          return;
+        }
+      }
+    }
+    count++;
+  }
+
+  solve();
+  return count;
+}
+
+function createPuzzle(fullGrid, clues) {
+  const puzzle = deepCopyBoard(fullGrid);
+  const cells = [];
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      cells.push([r, c]);
+    }
+  }
+  cells.sort(() => Math.random() - 0.5);
+
+  let removed = 81 - clues;
+  for (const [r, c] of cells) {
+    if (removed <= 0) break;
+    const backup = puzzle[r][c];
+    puzzle[r][c] = 0;
+    const copy = deepCopyBoard(puzzle);
+    if (countSolutions(copy, 2) === 1) {
+      removed--;
+    } else {
+      puzzle[r][c] = backup;
+    }
+  }
+  return puzzle;
+}
+
+function indexToRowCol(index) {
+  return { r: Math.floor(index / 9), c: index % 9 };
+}
+
+function rowColToIndex(r, c) {
+  return r * 9 + c;
+}
+
+function setNotesMode(active) {
+  notesMode = active;
+  notesBtn.classList.toggle("active", notesMode);
+  modeLabelEl.classList.toggle("notes", notesMode);
+  modeLabelEl.textContent = notesMode ? "Notes mode" : "Number mode";
+}
+
+function toggleNotesMode() {
+  setNotesMode(!notesMode);
+}
+
+function selectCell(index) {
+  selectedIndex = index;
+  render();
+}
+
+function pushHistory() {
+  history.push({
+    board: deepCopyBoard(board),
+    notes: deepCopyNotes(notes),
+  });
+}
+
+function undo() {
+  if (history.length === 0) return;
+  const state = history.pop();
+  board = state.board;
+  notes = state.notes;
+  gameWon = false;
+  render();
+}
+
+function clearNotesForNumber(r, c, n) {
+  for (let i = 0; i < 9; i++) {
+    notes[r][i].delete(n);
+    notes[i][c].delete(n);
+  }
+  const br = Math.floor(r / 3) * 3;
+  const bc = Math.floor(c / 3) * 3;
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      notes[br + i][bc + j].delete(n);
+    }
+  }
+}
+
+function inputNumber(index, n) {
+  if (gameWon) return;
+  const { r, c } = indexToRowCol(index);
+  if (initialBoard[r][c] !== 0) return;
+
+  pushHistory();
+
+  if (notesMode) {
+    const set = notes[r][c];
+    if (set.has(n)) {
+      set.delete(n);
+    } else {
+      set.add(n);
+    }
+  } else {
+    board[r][c] = n;
+    notes[r][c].clear();
+    clearNotesForNumber(r, c, n);
+  }
+
+  render();
+  checkWin();
+}
+
+function clearCell(index) {
+  if (gameWon) return;
+  const { r, c } = indexToRowCol(index);
+  if (initialBoard[r][c] !== 0) return;
+
+  pushHistory();
+  board[r][c] = 0;
+  render();
+}
+
+function checkWin() {
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      if (board[r][c] !== solution[r][c]) return;
+    }
+  }
+  gameWon = true;
+  stopTimer();
+  recordWin(currentDifficulty, secondsElapsed);
+  winDifficultyEl.textContent = DIFFICULTY_CLUES[currentDifficulty].label;
+  winTimeEl.textContent = formatTime(secondsElapsed);
+  winModal.classList.remove("hidden");
+}
+
+function render() {
+  boardEl.innerHTML = "";
+  const { r: sr, c: sc } =
+    selectedIndex >= 0 ? indexToRowCol(selectedIndex) : { r: -1, c: -1 };
+  const selectedValue =
+    selectedIndex >= 0 ? board[sr][sc] : 0;
+
+  for (let i = 0; i < 81; i++) {
+    const { r, c } = indexToRowCol(i);
+    const value = board[r][c];
+    const fixed = initialBoard[r][c] !== 0;
+    const isSelected = i === selectedIndex;
+    const isSameRow = r === sr;
+    const isSameCol = c === sc;
+    const isSameBox =
+      Math.floor(r / 3) === Math.floor(sr / 3) &&
+      Math.floor(c / 3) === Math.floor(sc / 3);
+    const isSameNumber =
+      value !== 0 && value === selectedValue;
+    const isWrong = value !== 0 && value !== solution[r][c];
+
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    if (isSelected) cell.classList.add("selected");
+    else if (isSameNumber) cell.classList.add("same-number");
+    else if (isSameRow || isSameCol || isSameBox) cell.classList.add("highlight");
+
+    if (value !== 0) {
+      const span = document.createElement("span");
+      span.className = "cell-value";
+      span.textContent = value;
+      cell.classList.add(fixed ? "fixed" : "user");
+      if (!fixed && isWrong) cell.classList.add("error");
+      cell.appendChild(span);
+    } else {
+      const notesGrid = document.createElement("div");
+      notesGrid.className = "notes-grid";
+      for (let n = 1; n <= 9; n++) {
+        const note = document.createElement("span");
+        note.className = "note";
+        if (notes[r][c].has(n)) {
+          note.textContent = n;
+        }
+        notesGrid.appendChild(note);
+      }
+      cell.appendChild(notesGrid);
+    }
+
+    cell.addEventListener("mouseenter", () => selectCell(i));
+    cell.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      selectCell(i);
+      boardEl.focus();
+    });
+
+    boardEl.appendChild(cell);
+  }
+}
+
+function newGame(difficulty) {
+  currentDifficulty = difficulty;
+  solution = generateFullGrid();
+  const clueCount = DIFFICULTY_CLUES[difficulty].clues;
+  initialBoard = createPuzzle(solution, clueCount);
+  board = deepCopyBoard(initialBoard);
+  notes = Array.from({ length: 9 }, () =>
+    Array.from({ length: 9 }, () => new Set())
+  );
+  history = [];
+  gameWon = false;
+  selectedIndex = -1;
+  setNotesMode(false);
+  winModal.classList.add("hidden");
+
+  difficultyButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.difficulty === difficulty);
+  });
+
+  render();
+  startTimer();
+}
+
+boardEl.addEventListener("keydown", (e) => {
+  if (selectedIndex < 0) return;
+
+  if (e.key === "r" || e.key === "R") {
+    e.preventDefault();
+    toggleNotesMode();
+    return;
+  }
+
+  if (e.key === "z" || e.key === "Z") {
+    e.preventDefault();
+    undo();
+    return;
+  }
+
+  if (e.key >= "1" && e.key <= "9") {
+    e.preventDefault();
+    inputNumber(selectedIndex, parseInt(e.key, 10));
+    return;
+  }
+
+  if (e.key === "Backspace" || e.key === "Delete") {
+    e.preventDefault();
+    clearCell(selectedIndex);
+    return;
+  }
+
+  let { r, c } = indexToRowCol(selectedIndex);
+  if (e.key === "ArrowUp") r = Math.max(0, r - 1);
+  else if (e.key === "ArrowDown") r = Math.min(8, r + 1);
+  else if (e.key === "ArrowLeft") c = Math.max(0, c - 1);
+  else if (e.key === "ArrowRight") c = Math.min(8, c + 1);
+  else return;
+
+  e.preventDefault();
+  selectCell(rowColToIndex(r, c));
+});
+
+notesBtn.addEventListener("click", toggleNotesMode);
+undoBtn.addEventListener("click", undo);
+newGameBtn.addEventListener("click", () => newGame(currentDifficulty));
+playAgainBtn.addEventListener("click", () => newGame(currentDifficulty));
+
+difficultyButtons.forEach((btn) => {
+  btn.addEventListener("click", () => newGame(btn.dataset.difficulty));
+});
+
+renderStats();
+newGame("easy");
