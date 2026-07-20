@@ -1,11 +1,61 @@
+const TRANSLATIONS = {
+  it: {
+    easy: "Facile",
+    medium: "Medio",
+    hard: "Difficile",
+    "very-hard": "Molto difficile",
+    "new-game": "Nuova partita",
+    undo: "Annulla (z)",
+    notes: "Note (r)",
+    "number-mode": "Modalità numero",
+    "notes-mode": "Modalità note",
+    "clear-cell": "Cancella cella (d)",
+    "input-hint":
+      "Passa sopra una cella e premi <kbd>1–9</kbd>, oppure usa il tastierino. <kbd>r</kbd> attiva le note, <kbd>z</kbd> annulla, <kbd>d</kbd> cancella la cella.",
+    statistics: "Statistiche",
+    games: "Partite",
+    best: "Migliore",
+    average: "Media",
+    last: "Ultima",
+    congratulations: "🎉 Complimenti!",
+    "you-solved": "Hai risolto il puzzle",
+    "in-time": "in",
+    "play-again": "Gioca ancora",
+  },
+  en: {
+    easy: "Easy",
+    medium: "Medium",
+    hard: "Hard",
+    "very-hard": "Very Hard",
+    "new-game": "New Game",
+    undo: "Undo (z)",
+    notes: "Notes (r)",
+    "number-mode": "Number mode",
+    "notes-mode": "Notes mode",
+    "clear-cell": "Clear cell (d)",
+    "input-hint":
+      "Hover a cell and press <kbd>1–9</kbd>, or use the numpad. <kbd>r</kbd> toggles notes, <kbd>z</kbd> undoes, <kbd>d</kbd> clears the cell.",
+    statistics: "Statistics",
+    games: "Games",
+    best: "Best",
+    average: "Average",
+    last: "Last",
+    congratulations: "🎉 Congratulations!",
+    "you-solved": "You solved the",
+    "in-time": "puzzle in",
+    "play-again": "Play Again",
+  },
+};
+
 const DIFFICULTY_CLUES = {
-  easy: { clues: 38, label: "Easy" },
-  medium: { clues: 32, label: "Medium" },
-  hard: { clues: 26, label: "Hard" },
-  "very-hard": { clues: 20, label: "Very Hard" },
+  easy: { clues: 38, labelKey: "easy" },
+  medium: { clues: 32, labelKey: "medium" },
+  hard: { clues: 26, labelKey: "hard" },
+  "very-hard": { clues: 20, labelKey: "very-hard" },
 };
 
 const STORAGE_KEY = "sudoku-stats";
+const LANG_KEY = "sudoku-lang";
 
 const boardEl = document.getElementById("board");
 const timerEl = document.getElementById("timer");
@@ -20,7 +70,9 @@ const playAgainBtn = document.getElementById("play-again-btn");
 const statsListEl = document.getElementById("stats-list");
 const difficultyButtons = document.querySelectorAll(".difficulty button");
 const numpadButtons = document.querySelectorAll("#numpad button");
+const langButtons = document.querySelectorAll(".language-toggle button");
 
+let currentLang = "it";
 let initialBoard = [];
 let solution = [];
 let board = [];
@@ -32,6 +84,10 @@ let currentDifficulty = "easy";
 let timerInterval = null;
 let secondsElapsed = 0;
 let gameWon = false;
+
+function t(key) {
+  return TRANSLATIONS[currentLang]?.[key] ?? TRANSLATIONS.en[key] ?? key;
+}
 
 function deepCopyBoard(src) {
   return src.map((row) => [...row]);
@@ -100,11 +156,11 @@ function renderStats() {
     const card = document.createElement("div");
     card.className = "stat-card";
     card.innerHTML = `
-      <h3>${meta.label}</h3>
-      <p><strong>Games:</strong> ${s.games}</p>
-      <p><strong>Best:</strong> ${s.best !== null ? formatTime(s.best) : "—"}</p>
-      <p><strong>Average:</strong> ${avg !== null ? formatTime(avg) : "—"}</p>
-      <p><strong>Last:</strong> ${s.last !== null ? formatTime(s.last) : "—"}</p>
+      <h3>${t(meta.labelKey)}</h3>
+      <p><strong>${t("games")}:</strong> ${s.games}</p>
+      <p><strong>${t("best")}:</strong> ${s.best !== null ? formatTime(s.best) : "—"}</p>
+      <p><strong>${t("average")}:</strong> ${avg !== null ? formatTime(avg) : "—"}</p>
+      <p><strong>${t("last")}:</strong> ${s.last !== null ? formatTime(s.last) : "—"}</p>
     `;
     statsListEl.appendChild(card);
   }
@@ -211,7 +267,7 @@ function setNotesMode(active) {
   notesMode = active;
   notesBtn.classList.toggle("active", notesMode);
   modeLabelEl.classList.toggle("notes", notesMode);
-  modeLabelEl.textContent = notesMode ? "Notes mode" : "Number mode";
+  modeLabelEl.textContent = notesMode ? t("notes-mode") : t("number-mode");
 }
 
 function toggleNotesMode() {
@@ -299,7 +355,7 @@ function checkWin() {
   gameWon = true;
   stopTimer();
   recordWin(currentDifficulty, secondsElapsed);
-  winDifficultyEl.textContent = DIFFICULTY_CLUES[currentDifficulty].label;
+  winDifficultyEl.textContent = t(DIFFICULTY_CLUES[currentDifficulty].labelKey);
   winTimeEl.textContent = formatTime(secondsElapsed);
   winModal.classList.remove("hidden");
 }
@@ -364,6 +420,35 @@ function render() {
 
     boardEl.appendChild(cell);
   }
+}
+
+function applyTranslations() {
+  document.documentElement.lang = currentLang;
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.dataset.i18n;
+    if (TRANSLATIONS[currentLang][key] !== undefined) {
+      el.innerHTML = TRANSLATIONS[currentLang][key];
+    }
+  });
+
+  undoBtn.textContent = t("undo");
+  notesBtn.textContent = t("notes");
+  document.getElementById("clear-btn").textContent = t("clear-cell");
+
+  setNotesMode(notesMode);
+  renderStats();
+
+  langButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.lang === currentLang);
+  });
+}
+
+function setLanguage(lang) {
+  if (!TRANSLATIONS[lang]) return;
+  currentLang = lang;
+  localStorage.setItem(LANG_KEY, lang);
+  applyTranslations();
 }
 
 function newGame(difficulty) {
@@ -457,5 +542,11 @@ numpadButtons.forEach((btn) => {
   });
 });
 
+langButtons.forEach((btn) => {
+  btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
+});
+
+currentLang = localStorage.getItem(LANG_KEY) || "it";
+applyTranslations();
 renderStats();
 newGame("easy");

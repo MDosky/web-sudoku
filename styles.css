@@ -44,10 +44,31 @@ header {
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
 h1 {
-  margin: 0 0 1rem;
+  margin: 0;
   font-size: 1.75rem;
   text-align: center;
+  flex: 1;
+}
+
+.language-toggle {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.language-toggle button {
+  padding: 0.35rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  min-width: 2.25rem;
 }
 
 .controls {
