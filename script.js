@@ -19,6 +19,7 @@ const winTimeEl = document.getElementById("win-time");
 const playAgainBtn = document.getElementById("play-again-btn");
 const statsListEl = document.getElementById("stats-list");
 const difficultyButtons = document.querySelectorAll(".difficulty button");
+const numpadButtons = document.querySelectorAll("#numpad button");
 
 let initialBoard = [];
 let solution = [];
@@ -260,6 +261,9 @@ function inputNumber(index, n) {
   pushHistory();
 
   if (notesMode) {
+    if (board[r][c] !== 0) {
+      board[r][c] = 0;
+    }
     const set = notes[r][c];
     if (set.has(n)) {
       set.delete(n);
@@ -348,7 +352,10 @@ function render() {
       cell.appendChild(notesGrid);
     }
 
-    cell.addEventListener("mouseenter", () => selectCell(i));
+    cell.addEventListener("mouseenter", () => {
+      selectCell(i);
+      boardEl.focus();
+    });
     cell.addEventListener("mousedown", (e) => {
       e.preventDefault();
       selectCell(i);
@@ -382,7 +389,7 @@ function newGame(difficulty) {
   startTimer();
 }
 
-boardEl.addEventListener("keydown", (e) => {
+function handleKey(e) {
   if (selectedIndex < 0) return;
 
   if (e.key === "r" || e.key === "R") {
@@ -403,7 +410,7 @@ boardEl.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.key === "Backspace" || e.key === "Delete") {
+  if (e.key === "Backspace" || e.key === "Delete" || e.key === "d" || e.key === "D") {
     e.preventDefault();
     clearCell(selectedIndex);
     return;
@@ -418,15 +425,36 @@ boardEl.addEventListener("keydown", (e) => {
 
   e.preventDefault();
   selectCell(rowColToIndex(r, c));
-});
+}
+
+document.addEventListener("keydown", handleKey);
 
 notesBtn.addEventListener("click", toggleNotesMode);
 undoBtn.addEventListener("click", undo);
 newGameBtn.addEventListener("click", () => newGame(currentDifficulty));
 playAgainBtn.addEventListener("click", () => newGame(currentDifficulty));
 
+document.getElementById("clear-btn").addEventListener("click", () => {
+  if (selectedIndex < 0) return;
+  clearCell(selectedIndex);
+  boardEl.focus();
+});
+
 difficultyButtons.forEach((btn) => {
   btn.addEventListener("click", () => newGame(btn.dataset.difficulty));
+});
+
+numpadButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (selectedIndex < 0) return;
+    const value = parseInt(btn.dataset.value, 10);
+    if (value === 0) {
+      clearCell(selectedIndex);
+    } else {
+      inputNumber(selectedIndex, value);
+    }
+    boardEl.focus();
+  });
 });
 
 renderStats();

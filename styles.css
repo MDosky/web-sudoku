@@ -111,7 +111,9 @@ button.active {
 
 main {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
 }
 
 .board {
@@ -205,6 +207,55 @@ main {
   font-size: clamp(0.45rem, 2.2vw, 0.75rem);
   color: var(--muted);
   line-height: 1;
+}
+
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 360px;
+}
+
+.numpad button {
+  padding: 0.75rem 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+}
+
+.numpad button.numpad-clear {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.input-hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+  margin: 0;
+}
+
+.input-hint kbd {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  padding: 0.05rem 0.3rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+.secondary-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 360px;
+}
+
+.secondary-actions button {
+  flex: 1;
+  padding: 0.6rem;
 }
 
 .stats {

@@ -31,6 +31,25 @@
 
     <main>
       <div id="board" class="board" tabindex="0"></div>
+      <div class="numpad" id="numpad">
+        <button data-value="1">1</button>
+        <button data-value="2">2</button>
+        <button data-value="3">3</button>
+        <button data-value="4">4</button>
+        <button data-value="5">5</button>
+        <button data-value="6">6</button>
+        <button data-value="7">7</button>
+        <button data-value="8">8</button>
+        <button data-value="9">9</button>
+        <button data-value="0" class="numpad-clear">∅</button>
+      </div>
+      <div class="secondary-actions">
+        <button id="clear-btn">Clear cell (d)</button>
+      </div>
+      <p class="input-hint">
+        Hover a cell and press <kbd>1–9</kbd>, or use the numpad.
+        <kbd>r</kbd> toggles notes, <kbd>z</kbd> undoes, <kbd>d</kbd> clears the cell.
+      </p>
     </main>
 
     <section class="stats">
