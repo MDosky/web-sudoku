@@ -26,15 +26,15 @@ body {
   color: var(--text);
   display: flex;
   justify-content: center;
-  padding: 1rem;
 }
 
 .app {
   width: 100%;
-  max-width: 600px;
+  max-width: 1200px;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  padding: 1rem;
 }
 
 header {
@@ -132,9 +132,31 @@ button.active {
 
 main {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
   gap: 1rem;
+}
+
+.side-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 10rem;
+  min-width: 10rem;
+  max-width: 10rem;
+}
+
+.side-controls button {
+  width: 100%;
+}
+
+.side-controls.left {
+  justify-content: flex-start;
+}
+
+.side-controls.right {
+  justify-content: flex-start;
 }
 
 .board {
@@ -145,7 +167,7 @@ main {
   border-radius: 0.25rem;
   background: var(--border-strong);
   width: 100%;
-  max-width: 480px;
+  max-width: min(640px, calc(100vw - 2rem));
   aspect-ratio: 1 / 1;
   outline: none;
 }
@@ -243,21 +265,20 @@ main {
 
 .numpad {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.5rem;
   width: 100%;
-  max-width: 360px;
 }
 
 .numpad button {
-  padding: 0.75rem 0;
-  font-size: 1.25rem;
+  padding: 1rem 0;
+  font-size: 1.5rem;
   font-weight: 600;
   border-radius: 0.5rem;
 }
 
 .numpad button.numpad-clear {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   line-height: 1;
 }
 
@@ -282,7 +303,6 @@ main {
   justify-content: center;
   gap: 0.5rem;
   width: 100%;
-  max-width: 360px;
 }
 
 .secondary-actions button {
@@ -353,9 +373,45 @@ main {
   margin-top: 0;
 }
 
+@media (max-width: 760px) {
+  main {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .board {
+    max-width: min(600px, calc(100vw - 2rem));
+  }
+
+  .side-controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: min(600px, calc(100vw - 2rem));
+    min-width: auto;
+    justify-content: center;
+  }
+
+  .side-controls.left,
+  .side-controls.right {
+    justify-content: center;
+  }
+
+  .side-controls button {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 5rem;
+  }
+
+  .numpad {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
 @media (max-width: 420px) {
   .app {
-    padding: 0;
+    padding: 0.5rem;
+    gap: 0.75rem;
   }
 
   button {
@@ -366,5 +422,10 @@ main {
   .status {
     flex-direction: column;
     gap: 0.5rem;
+  }
+
+  .numpad button {
+    padding: 0.75rem 0;
+    font-size: 1.25rem;
   }
 }

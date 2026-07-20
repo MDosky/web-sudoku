@@ -24,9 +24,6 @@
           <button data-difficulty="very-hard" data-i18n="very-hard">Molto difficile</button>
         </div>
         <div class="actions">
-          <button id="undo-btn">Annulla</button>
-          <button id="hint-btn">Suggerimento</button>
-          <button id="notes-btn">Note</button>
           <button id="new-game-btn" data-i18n="new-game">Nuova partita</button>
         </div>
       </div>
@@ -37,27 +34,37 @@
     </header>
 
     <main>
+      <aside class="side-controls left">
+        <button id="undo-btn">Annulla</button>
+        <button id="hint-btn">Suggerimento</button>
+        <button id="notes-btn">Note</button>
+      </aside>
+
       <div id="board" class="board" tabindex="0"></div>
-      <div class="numpad" id="numpad">
-        <button data-value="1">1</button>
-        <button data-value="2">2</button>
-        <button data-value="3">3</button>
-        <button data-value="4">4</button>
-        <button data-value="5">5</button>
-        <button data-value="6">6</button>
-        <button data-value="7">7</button>
-        <button data-value="8">8</button>
-        <button data-value="9">9</button>
-        <button data-value="0" class="numpad-clear">∅</button>
-      </div>
-      <div class="secondary-actions">
-        <button id="clear-btn">Cancella cella</button>
-      </div>
-      <p class="input-hint" data-i18n="input-hint">
-        Passa sopra una cella e premi <kbd>1–9</kbd>, oppure usa il tastierino.
-        <kbd>r</kbd> attiva le note, <kbd>z</kbd> annulla, <kbd>d</kbd> cancella la cella, <kbd>h</kbd> evidenzia gli errori.
-      </p>
+
+      <aside class="side-controls right">
+        <div class="numpad" id="numpad">
+          <button data-value="1">1</button>
+          <button data-value="2">2</button>
+          <button data-value="3">3</button>
+          <button data-value="4">4</button>
+          <button data-value="5">5</button>
+          <button data-value="6">6</button>
+          <button data-value="7">7</button>
+          <button data-value="8">8</button>
+          <button data-value="9">9</button>
+          <button data-value="0" class="numpad-clear">∅</button>
+        </div>
+        <div class="secondary-actions">
+          <button id="clear-btn">Cancella cella</button>
+        </div>
+      </aside>
     </main>
+
+    <p class="input-hint" data-i18n="input-hint">
+      Passa sopra una cella e premi <kbd>1–9</kbd>, oppure usa il tastierino.
+      <kbd>r</kbd> attiva le note, <kbd>z</kbd> annulla, <kbd>d</kbd> cancella la cella, <kbd>h</kbd> evidenzia gli errori.
+    </p>
 
     <section class="stats">
       <h2 data-i18n="statistics">Statistiche</h2>
