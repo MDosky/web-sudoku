@@ -195,6 +195,15 @@ main {
   background: var(--same-number);
 }
 
+.cell.hint-flash {
+  animation: hint-flash 1s ease-out;
+}
+
+@keyframes hint-flash {
+  0% { background: var(--error); }
+  100% { background: transparent; }
+}
+
 .cell.error {
   color: var(--error);
 }

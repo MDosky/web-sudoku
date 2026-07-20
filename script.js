@@ -6,12 +6,13 @@ const TRANSLATIONS = {
     "very-hard": "Molto difficile",
     "new-game": "Nuova partita",
     undo: "Annulla (z)",
+    hint: "Suggerimento (h)",
     notes: "Note (r)",
     "number-mode": "Modalità numero",
     "notes-mode": "Modalità note",
     "clear-cell": "Cancella cella (d)",
     "input-hint":
-      "Passa sopra una cella e premi <kbd>1–9</kbd>, oppure usa il tastierino. <kbd>r</kbd> attiva le note, <kbd>z</kbd> annulla, <kbd>d</kbd> cancella la cella.",
+      "Passa sopra una cella e premi <kbd>1–9</kbd>, oppure usa il tastierino. <kbd>r</kbd> attiva le note, <kbd>z</kbd> annulla, <kbd>d</kbd> cancella la cella, <kbd>h</kbd> evidenzia gli errori.",
     statistics: "Statistiche",
     games: "Partite",
     best: "Migliore",
@@ -29,12 +30,13 @@ const TRANSLATIONS = {
     "very-hard": "Very Hard",
     "new-game": "New Game",
     undo: "Undo (z)",
+    hint: "Hint (h)",
     notes: "Notes (r)",
     "number-mode": "Number mode",
     "notes-mode": "Notes mode",
     "clear-cell": "Clear cell (d)",
     "input-hint":
-      "Hover a cell and press <kbd>1–9</kbd>, or use the numpad. <kbd>r</kbd> toggles notes, <kbd>z</kbd> undoes, <kbd>d</kbd> clears the cell.",
+      "Hover a cell and press <kbd>1–9</kbd>, or use the numpad. <kbd>r</kbd> toggles notes, <kbd>z</kbd> undoes, <kbd>d</kbd> clears the cell, <kbd>h</kbd> highlights mistakes.",
     statistics: "Statistics",
     games: "Games",
     best: "Best",
@@ -62,6 +64,7 @@ const timerEl = document.getElementById("timer");
 const modeLabelEl = document.getElementById("mode-label");
 const notesBtn = document.getElementById("notes-btn");
 const undoBtn = document.getElementById("undo-btn");
+const hintBtn = document.getElementById("hint-btn");
 const newGameBtn = document.getElementById("new-game-btn");
 const winModal = document.getElementById("win-modal");
 const winDifficultyEl = document.getElementById("win-difficulty");
@@ -84,6 +87,7 @@ let currentDifficulty = "easy";
 let timerInterval = null;
 let secondsElapsed = 0;
 let gameWon = false;
+let timerStarted = false;
 
 function t(key) {
   return TRANSLATIONS[currentLang]?.[key] ?? TRANSLATIONS.en[key] ?? key;
@@ -104,7 +108,9 @@ function formatTime(totalSeconds) {
 }
 
 function startTimer() {
+  if (timerStarted) return;
   stopTimer();
+  timerStarted = true;
   secondsElapsed = 0;
   timerEl.textContent = "00:00";
   timerInterval = setInterval(() => {
@@ -295,6 +301,24 @@ function undo() {
   render();
 }
 
+function showHint() {
+  if (gameWon) return;
+  const cells = boardEl.querySelectorAll(".cell");
+  let found = false;
+  cells.forEach((cell, i) => {
+    const { r, c } = indexToRowCol(i);
+    const value = board[r][c];
+    const fixed = initialBoard[r][c] !== 0;
+    if (value !== 0 && !fixed && value !== solution[r][c]) {
+      found = true;
+      cell.classList.remove("hint-flash");
+      void cell.offsetWidth; // restart animation
+      cell.classList.add("hint-flash");
+    }
+  });
+  return found;
+}
+
 function clearNotesForNumber(r, c, n) {
   for (let i = 0; i < 9; i++) {
     notes[r][i].delete(n);
@@ -314,6 +338,7 @@ function inputNumber(index, n) {
   const { r, c } = indexToRowCol(index);
   if (initialBoard[r][c] !== 0) return;
 
+  startTimer();
   pushHistory();
 
   if (notesMode) {
@@ -327,9 +352,13 @@ function inputNumber(index, n) {
       set.add(n);
     }
   } else {
-    board[r][c] = n;
-    notes[r][c].clear();
-    clearNotesForNumber(r, c, n);
+    if (board[r][c] === n) {
+      board[r][c] = 0;
+    } else {
+      board[r][c] = n;
+      notes[r][c].clear();
+      clearNotesForNumber(r, c, n);
+    }
   }
 
   render();
@@ -341,6 +370,7 @@ function clearCell(index) {
   const { r, c } = indexToRowCol(index);
   if (initialBoard[r][c] !== 0) return;
 
+  startTimer();
   pushHistory();
   board[r][c] = 0;
   render();
@@ -433,6 +463,7 @@ function applyTranslations() {
   });
 
   undoBtn.textContent = t("undo");
+  hintBtn.textContent = t("hint");
   notesBtn.textContent = t("notes");
   document.getElementById("clear-btn").textContent = t("clear-cell");
 
@@ -462,8 +493,12 @@ function newGame(difficulty) {
   );
   history = [];
   gameWon = false;
+  timerStarted = false;
   selectedIndex = -1;
   setNotesMode(false);
+  stopTimer();
+  secondsElapsed = 0;
+  timerEl.textContent = "00:00";
   winModal.classList.add("hidden");
 
   difficultyButtons.forEach((btn) => {
@@ -471,7 +506,6 @@ function newGame(difficulty) {
   });
 
   render();
-  startTimer();
 }
 
 function handleKey(e) {
@@ -486,6 +520,12 @@ function handleKey(e) {
   if (e.key === "z" || e.key === "Z") {
     e.preventDefault();
     undo();
+    return;
+  }
+
+  if (e.key === "h" || e.key === "H") {
+    e.preventDefault();
+    showHint();
     return;
   }
 
@@ -516,6 +556,7 @@ document.addEventListener("keydown", handleKey);
 
 notesBtn.addEventListener("click", toggleNotesMode);
 undoBtn.addEventListener("click", undo);
+hintBtn.addEventListener("click", showHint);
 newGameBtn.addEventListener("click", () => newGame(currentDifficulty));
 playAgainBtn.addEventListener("click", () => newGame(currentDifficulty));
 
