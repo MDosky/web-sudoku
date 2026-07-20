@@ -1,8 +1,8 @@
 const DIFFICULTY_CLUES = {
-  easy: { clues: 45, label: "Easy" },
-  medium: { clues: 36, label: "Medium" },
-  hard: { clues: 28, label: "Hard" },
-  "very-hard": { clues: 22, label: "Very Hard" },
+  easy: { clues: 38, label: "Easy" },
+  medium: { clues: 32, label: "Medium" },
+  hard: { clues: 26, label: "Hard" },
+  "very-hard": { clues: 20, label: "Very Hard" },
 };
 
 const STORAGE_KEY = "sudoku-stats";

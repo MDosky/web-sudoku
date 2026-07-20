@@ -139,6 +139,8 @@ main {
   user-select: none;
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
+  min-height: 0;
+  aspect-ratio: 1 / 1;
 }
 
 .cell:nth-child(3n) {
