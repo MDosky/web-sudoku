@@ -13,6 +13,12 @@ const TRANSLATIONS = {
     "clear-cell": "Cancella cella (d)",
     "input-hint":
       "Passa sopra una cella e premi <kbd>1–9</kbd>, oppure usa il tastierino. <kbd>r</kbd> attiva le note, <kbd>z</kbd> annulla, <kbd>d</kbd> cancella la cella, <kbd>h</kbd> evidenzia gli errori.",
+    options: "Opzioni",
+    "hint-limit-label": "Limite suggerimenti",
+    "hint-limit-help": "0 = infinito",
+    "highlight-same-number-label": "Evidenzia numeri uguali",
+    close: "Chiudi",
+    "hint-exhausted": "Suggerimenti esauriti",
     statistics: "Statistiche",
     games: "Partite",
     best: "Migliore",
@@ -37,6 +43,12 @@ const TRANSLATIONS = {
     "clear-cell": "Clear cell (d)",
     "input-hint":
       "Hover a cell and press <kbd>1–9</kbd>, or use the numpad. <kbd>r</kbd> toggles notes, <kbd>z</kbd> undoes, <kbd>d</kbd> clears the cell, <kbd>h</kbd> highlights mistakes.",
+    options: "Options",
+    "hint-limit-label": "Hint limit",
+    "hint-limit-help": "0 = unlimited",
+    "highlight-same-number-label": "Highlight same numbers",
+    close: "Close",
+    "hint-exhausted": "No hints left",
     statistics: "Statistics",
     games: "Games",
     best: "Best",
@@ -58,6 +70,7 @@ const DIFFICULTY_CLUES = {
 
 const STORAGE_KEY = "sudoku-stats";
 const LANG_KEY = "sudoku-lang";
+const OPTIONS_KEY = "sudoku-options";
 
 const boardEl = document.getElementById("board");
 const timerEl = document.getElementById("timer");
@@ -66,6 +79,11 @@ const notesBtn = document.getElementById("notes-btn");
 const undoBtn = document.getElementById("undo-btn");
 const hintBtn = document.getElementById("hint-btn");
 const newGameBtn = document.getElementById("new-game-btn");
+const optionsBtn = document.getElementById("options-btn");
+const optionsModal = document.getElementById("options-modal");
+const closeOptionsBtn = document.getElementById("close-options-btn");
+const hintLimitInput = document.getElementById("hint-limit");
+const highlightSameNumberInput = document.getElementById("highlight-same-number");
 const winModal = document.getElementById("win-modal");
 const winDifficultyEl = document.getElementById("win-difficulty");
 const winTimeEl = document.getElementById("win-time");
@@ -88,9 +106,30 @@ let timerInterval = null;
 let secondsElapsed = 0;
 let gameWon = false;
 let timerStarted = false;
+let hintsUsed = 0;
+let options = {
+  hintLimit: 0,
+  highlightSameNumber: true,
+};
 
 function t(key) {
   return TRANSLATIONS[currentLang]?.[key] ?? TRANSLATIONS.en[key] ?? key;
+}
+
+function loadOptions() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY));
+    if (saved) {
+      options.hintLimit = saved.hintLimit ?? 0;
+      options.highlightSameNumber = saved.highlightSameNumber ?? true;
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function saveOptions() {
+  localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
 }
 
 function deepCopyBoard(src) {
@@ -302,7 +341,12 @@ function undo() {
 }
 
 function showHint() {
-  if (gameWon) return;
+  if (gameWon) return false;
+  if (options.hintLimit > 0 && hintsUsed >= options.hintLimit) {
+    alert(t("hint-exhausted"));
+    return false;
+  }
+
   const cells = boardEl.querySelectorAll(".cell");
   let found = false;
   cells.forEach((cell, i) => {
@@ -316,6 +360,10 @@ function showHint() {
       cell.classList.add("hint-flash");
     }
   });
+
+  if (found) {
+    hintsUsed++;
+  }
   return found;
 }
 
@@ -408,7 +456,7 @@ function render() {
       Math.floor(r / 3) === Math.floor(sr / 3) &&
       Math.floor(c / 3) === Math.floor(sc / 3);
     const isSameNumber =
-      value !== 0 && value === selectedValue;
+      options.highlightSameNumber && value !== 0 && value === selectedValue;
     const isWrong = value !== 0 && value !== solution[r][c];
 
     const cell = document.createElement("div");
@@ -494,6 +542,7 @@ function newGame(difficulty) {
   history = [];
   gameWon = false;
   timerStarted = false;
+  hintsUsed = 0;
   selectedIndex = -1;
   setNotesMode(false);
   stopTimer();
@@ -587,7 +636,34 @@ langButtons.forEach((btn) => {
   btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
 });
 
+function openOptions() {
+  hintLimitInput.value = options.hintLimit;
+  highlightSameNumberInput.checked = options.highlightSameNumber;
+  optionsModal.classList.remove("hidden");
+}
+
+function closeOptions() {
+  optionsModal.classList.add("hidden");
+}
+
+function applyOptions() {
+  const limit = parseInt(hintLimitInput.value, 10);
+  options.hintLimit = isNaN(limit) || limit < 0 ? 0 : limit;
+  options.highlightSameNumber = highlightSameNumberInput.checked;
+  saveOptions();
+  render();
+}
+
+optionsBtn.addEventListener("click", openOptions);
+closeOptionsBtn.addEventListener("click", closeOptions);
+optionsModal.addEventListener("click", (e) => {
+  if (e.target === optionsModal) closeOptions();
+});
+hintLimitInput.addEventListener("input", applyOptions);
+highlightSameNumberInput.addEventListener("change", applyOptions);
+
 currentLang = localStorage.getItem(LANG_KEY) || "it";
+loadOptions();
 applyTranslations();
 renderStats();
 newGame("easy");

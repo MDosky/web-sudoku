@@ -25,6 +25,7 @@
         </div>
         <div class="actions">
           <button id="new-game-btn" data-i18n="new-game">Nuova partita</button>
+          <button id="options-btn" data-i18n="options">Opzioni</button>
         </div>
       </div>
       <div class="status">
@@ -82,6 +83,22 @@
         <span id="win-time"></span>.
       </p>
       <button id="play-again-btn" data-i18n="play-again">Gioca ancora</button>
+    </div>
+  </div>
+
+  <div id="options-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2 data-i18n="options">Opzioni</h2>
+      <div class="option-row">
+        <label for="hint-limit" data-i18n="hint-limit-label">Limite suggerimenti</label>
+        <input id="hint-limit" type="number" min="0" step="1" value="0" />
+        <span data-i18n="hint-limit-help">0 = infinito</span>
+      </div>
+      <div class="option-row">
+        <label for="highlight-same-number" data-i18n="highlight-same-number-label">Evidenzia numeri uguali</label>
+        <input id="highlight-same-number" type="checkbox" checked />
+      </div>
+      <button id="close-options-btn" data-i18n="close">Chiudi</button>
     </div>
   </div>
 
