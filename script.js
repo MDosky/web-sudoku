@@ -8,17 +8,18 @@ const TRANSLATIONS = {
     undo: "Annulla (z)",
     hint: "Suggerimento (h)",
     notes: "Note (r)",
+    options: "Opzioni",
     "number-mode": "Modalità numero",
     "notes-mode": "Modalità note",
     "clear-cell": "Cancella cella (d)",
     "input-hint":
       "Passa sopra una cella e premi <kbd>1–9</kbd>, oppure usa il tastierino. <kbd>r</kbd> attiva le note, <kbd>z</kbd> annulla, <kbd>d</kbd> cancella la cella, <kbd>h</kbd> evidenzia gli errori.",
-    options: "Opzioni",
     "hint-limit-label": "Limite suggerimenti",
     "hint-limit-help": "0 = infinito",
     "highlight-same-number-label": "Evidenzia numeri uguali",
     close: "Chiudi",
     "hint-exhausted": "Suggerimenti esauriti",
+    "loading": "Generazione puzzle in corso…",
     statistics: "Statistiche",
     games: "Partite",
     best: "Migliore",
@@ -38,17 +39,18 @@ const TRANSLATIONS = {
     undo: "Undo (z)",
     hint: "Hint (h)",
     notes: "Notes (r)",
+    options: "Options",
     "number-mode": "Number mode",
     "notes-mode": "Notes mode",
     "clear-cell": "Clear cell (d)",
     "input-hint":
       "Hover a cell and press <kbd>1–9</kbd>, or use the numpad. <kbd>r</kbd> toggles notes, <kbd>z</kbd> undoes, <kbd>d</kbd> clears the cell, <kbd>h</kbd> highlights mistakes.",
-    options: "Options",
     "hint-limit-label": "Hint limit",
     "hint-limit-help": "0 = unlimited",
     "highlight-same-number-label": "Highlight same numbers",
     close: "Close",
     "hint-exhausted": "No hints left",
+    "loading": "Generating puzzle…",
     statistics: "Statistics",
     games: "Games",
     best: "Best",
@@ -59,13 +61,6 @@ const TRANSLATIONS = {
     "in-time": "puzzle in",
     "play-again": "Play Again",
   },
-};
-
-const DIFFICULTY_CLUES = {
-  easy: { clues: 38, labelKey: "easy" },
-  medium: { clues: 32, labelKey: "medium" },
-  hard: { clues: 26, labelKey: "hard" },
-  "very-hard": { clues: 20, labelKey: "very-hard" },
 };
 
 const STORAGE_KEY = "sudoku-stats";
@@ -85,6 +80,7 @@ const optionsModal = document.getElementById("options-modal");
 const closeOptionsBtn = document.getElementById("close-options-btn");
 const hintLimitInput = document.getElementById("hint-limit");
 const highlightSameNumberInput = document.getElementById("highlight-same-number");
+const loadingOverlay = document.getElementById("loading-overlay");
 const winModal = document.getElementById("win-modal");
 const winDifficultyEl = document.getElementById("win-difficulty");
 const winTimeEl = document.getElementById("win-time");
@@ -112,6 +108,8 @@ let options = {
   hintLimit: 0,
   highlightSameNumber: true,
 };
+let worker = null;
+let pendingGameId = 0;
 
 function t(key) {
   return TRANSLATIONS[currentLang]?.[key] ?? TRANSLATIONS.en[key] ?? key;
@@ -196,13 +194,13 @@ function recordWin(difficulty, timeSeconds) {
 function renderStats() {
   const stats = getStats();
   statsListEl.innerHTML = "";
-  for (const [key, meta] of Object.entries(DIFFICULTY_CLUES)) {
+  for (const [key, meta] of Object.entries(DIFFICULTY_LABELS)) {
     const s = stats[key] || { games: 0, best: null, total: 0, last: null };
     const avg = s.games > 0 ? Math.round(s.total / s.games) : null;
     const card = document.createElement("div");
     card.className = "stat-card";
     card.innerHTML = `
-      <h3>${t(meta.labelKey)}</h3>
+      <h3>${t(key)}</h3>
       <p><strong>${t("games")}:</strong> ${s.games}</p>
       <p><strong>${t("best")}:</strong> ${s.best !== null ? formatTime(s.best) : "—"}</p>
       <p><strong>${t("average")}:</strong> ${avg !== null ? formatTime(avg) : "—"}</p>
@@ -212,94 +210,12 @@ function renderStats() {
   }
 }
 
-function generateFullGrid() {
-  const grid = Array.from({ length: 9 }, () => Array(9).fill(0));
-  const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-
-  function fill(index) {
-    if (index === 81) return true;
-    const r = Math.floor(index / 9);
-    const c = index % 9;
-    const shuffled = nums.slice().sort(() => Math.random() - 0.5);
-    for (const n of shuffled) {
-      if (isValidPlacement(grid, r, c, n)) {
-        grid[r][c] = n;
-        if (fill(index + 1)) return true;
-        grid[r][c] = 0;
-      }
-    }
-    return false;
-  }
-
-  fill(0);
-  return grid;
-}
-
-function isValidPlacement(grid, r, c, n) {
-  for (let i = 0; i < 9; i++) {
-    if (grid[r][i] === n) return false;
-    if (grid[i][c] === n) return false;
-  }
-  const br = Math.floor(r / 3) * 3;
-  const bc = Math.floor(c / 3) * 3;
-  for (let i = 0; i < 3; i++) {
-    for (let j = 0; j < 3; j++) {
-      if (grid[br + i][bc + j] === n) return false;
-    }
-  }
-  return true;
-}
-
-function countSolutions(grid, limit = 2) {
-  let count = 0;
-
-  function solve() {
-    if (count >= limit) return;
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        if (grid[r][c] === 0) {
-          for (let n = 1; n <= 9; n++) {
-            if (isValidPlacement(grid, r, c, n)) {
-              grid[r][c] = n;
-              solve();
-              grid[r][c] = 0;
-            }
-          }
-          return;
-        }
-      }
-    }
-    count++;
-  }
-
-  solve();
-  return count;
-}
-
-function createPuzzle(fullGrid, clues) {
-  const puzzle = deepCopyBoard(fullGrid);
-  const cells = [];
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
-      cells.push([r, c]);
-    }
-  }
-  cells.sort(() => Math.random() - 0.5);
-
-  let removed = 81 - clues;
-  for (const [r, c] of cells) {
-    if (removed <= 0) break;
-    const backup = puzzle[r][c];
-    puzzle[r][c] = 0;
-    const copy = deepCopyBoard(puzzle);
-    if (countSolutions(copy, 2) === 1) {
-      removed--;
-    } else {
-      puzzle[r][c] = backup;
-    }
-  }
-  return puzzle;
-}
+const DIFFICULTY_LABELS = {
+  easy: "easy",
+  medium: "medium",
+  hard: "hard",
+  "very-hard": "very-hard",
+};
 
 function indexToRowCol(index) {
   return { r: Math.floor(index / 9), c: index % 9 };
@@ -434,7 +350,7 @@ function checkWin() {
   gameWon = true;
   stopTimer();
   recordWin(currentDifficulty, secondsElapsed);
-  winDifficultyEl.textContent = t(DIFFICULTY_CLUES[currentDifficulty].labelKey);
+  winDifficultyEl.textContent = t(currentDifficulty);
   winTimeEl.textContent = formatTime(secondsElapsed);
   winModal.classList.remove("hidden");
 }
@@ -514,6 +430,7 @@ function applyTranslations() {
   undoBtn.textContent = t("undo");
   hintBtn.textContent = t("hint");
   notesBtn.textContent = t("notes");
+  optionsBtn.textContent = t("options");
   document.getElementById("clear-btn").textContent = t("clear-cell");
 
   setNotesMode(notesMode);
@@ -531,12 +448,41 @@ function setLanguage(lang) {
   applyTranslations();
 }
 
-function newGame(difficulty) {
-  currentDifficulty = difficulty;
-  localStorage.setItem(DIFFICULTY_KEY, difficulty);
-  solution = generateFullGrid();
-  const clueCount = DIFFICULTY_CLUES[difficulty].clues;
-  initialBoard = createPuzzle(solution, clueCount);
+function showLoading() {
+  if (loadingOverlay) {
+    loadingOverlay.classList.remove("hidden");
+    loadingOverlay.querySelector(".loading-text").textContent = t("loading");
+  }
+  boardEl.setAttribute("aria-busy", "true");
+}
+
+function hideLoading() {
+  if (loadingOverlay) loadingOverlay.classList.add("hidden");
+  boardEl.setAttribute("aria-busy", "false");
+}
+
+function initWorker() {
+  try {
+    worker = new Worker("worker.js");
+    worker.onmessage = (e) => {
+      const { id, solution: newSolution, puzzle } = e.data;
+      if (id !== pendingGameId) return;
+      hideLoading();
+      setupGame(newSolution, puzzle);
+    };
+    worker.onerror = (err) => {
+      console.error("Worker error:", err);
+      hideLoading();
+    };
+  } catch (err) {
+    console.error("Could not start worker:", err);
+    worker = null;
+  }
+}
+
+function setupGame(newSolution, newInitialBoard) {
+  solution = newSolution;
+  initialBoard = newInitialBoard;
   board = deepCopyBoard(initialBoard);
   notes = Array.from({ length: 9 }, () =>
     Array.from({ length: 9 }, () => new Set())
@@ -553,10 +499,33 @@ function newGame(difficulty) {
   winModal.classList.add("hidden");
 
   difficultyButtons.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.difficulty === difficulty);
+    btn.classList.toggle("active", btn.dataset.difficulty === currentDifficulty);
   });
 
   render();
+  boardEl.focus();
+}
+
+function newGame(difficulty) {
+  currentDifficulty = difficulty;
+  localStorage.setItem(DIFFICULTY_KEY, difficulty);
+  pendingGameId++;
+  showLoading();
+
+  if (worker) {
+    worker.postMessage({ difficulty, id: pendingGameId });
+  } else {
+    // Synchronous fallback if workers are unavailable.
+    const script = document.createElement("script");
+    script.src = "solver.js";
+    script.onload = () => {
+      const result = self.solver.generatePuzzle(difficulty);
+      hideLoading();
+      setupGame(result.solution, result.puzzle);
+      script.remove();
+    };
+    document.head.appendChild(script);
+  }
 }
 
 function handleKey(e) {
@@ -668,4 +637,5 @@ currentLang = localStorage.getItem(LANG_KEY) || "it";
 loadOptions();
 applyTranslations();
 renderStats();
+initWorker();
 newGame(localStorage.getItem(DIFFICULTY_KEY) || "easy");
