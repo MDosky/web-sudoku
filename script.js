@@ -71,6 +71,7 @@ const DIFFICULTY_CLUES = {
 const STORAGE_KEY = "sudoku-stats";
 const LANG_KEY = "sudoku-lang";
 const OPTIONS_KEY = "sudoku-options";
+const DIFFICULTY_KEY = "sudoku-difficulty";
 
 const boardEl = document.getElementById("board");
 const timerEl = document.getElementById("timer");
@@ -532,6 +533,7 @@ function setLanguage(lang) {
 
 function newGame(difficulty) {
   currentDifficulty = difficulty;
+  localStorage.setItem(DIFFICULTY_KEY, difficulty);
   solution = generateFullGrid();
   const clueCount = DIFFICULTY_CLUES[difficulty].clues;
   initialBoard = createPuzzle(solution, clueCount);
@@ -666,4 +668,4 @@ currentLang = localStorage.getItem(LANG_KEY) || "it";
 loadOptions();
 applyTranslations();
 renderStats();
-newGame("easy");
+newGame(localStorage.getItem(DIFFICULTY_KEY) || "easy");
