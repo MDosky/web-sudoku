@@ -17,6 +17,7 @@ const TRANSLATIONS = {
     "hint-limit-label": "Limite suggerimenti",
     "hint-limit-help": "0 = infinito",
     "highlight-same-number-label": "Evidenzia numeri uguali",
+    "auto-candidates-label": "Auto-candidati",
     close: "Chiudi",
     "hint-exhausted": "Suggerimenti esauriti",
     "loading": "Generazione puzzle in corso…",
@@ -48,6 +49,7 @@ const TRANSLATIONS = {
     "hint-limit-label": "Hint limit",
     "hint-limit-help": "0 = unlimited",
     "highlight-same-number-label": "Highlight same numbers",
+    "auto-candidates-label": "Auto-candidates",
     close: "Close",
     "hint-exhausted": "No hints left",
     "loading": "Generating puzzle…",
@@ -80,6 +82,7 @@ const optionsModal = document.getElementById("options-modal");
 const closeOptionsBtn = document.getElementById("close-options-btn");
 const hintLimitInput = document.getElementById("hint-limit");
 const highlightSameNumberInput = document.getElementById("highlight-same-number");
+const autoCandidatesInput = document.getElementById("auto-candidates");
 const loadingOverlay = document.getElementById("loading-overlay");
 const winModal = document.getElementById("win-modal");
 const winDifficultyEl = document.getElementById("win-difficulty");
@@ -107,6 +110,7 @@ let hintsUsed = 0;
 let options = {
   hintLimit: 0,
   highlightSameNumber: true,
+  autoCandidates: false,
 };
 let worker = null;
 let pendingGameId = 0;
@@ -121,6 +125,7 @@ function loadOptions() {
     if (saved) {
       options.hintLimit = saved.hintLimit ?? 0;
       options.highlightSameNumber = saved.highlightSameNumber ?? true;
+      options.autoCandidates = saved.autoCandidates ?? false;
     }
   } catch {
     // ignore
@@ -480,6 +485,34 @@ function initWorker() {
   }
 }
 
+function computeInitialCandidates() {
+  const candidates = Array.from({ length: 9 }, () =>
+    Array.from({ length: 9 }, () => new Set())
+  );
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      if (board[r][c] !== 0 || initialBoard[r][c] !== 0) continue;
+      const used = new Set();
+      for (let i = 0; i < 9; i++) {
+        used.add(board[r][i]);
+        used.add(board[i][c]);
+      }
+      const br = Math.floor(r / 3) * 3;
+      const bc = Math.floor(c / 3) * 3;
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+          used.add(board[br + i][bc + j]);
+        }
+      }
+      used.delete(0);
+      for (let n = 1; n <= 9; n++) {
+        if (!used.has(n)) candidates[r][c].add(n);
+      }
+    }
+  }
+  return candidates;
+}
+
 function setupGame(newSolution, newInitialBoard) {
   solution = newSolution;
   initialBoard = newInitialBoard;
@@ -487,6 +520,9 @@ function setupGame(newSolution, newInitialBoard) {
   notes = Array.from({ length: 9 }, () =>
     Array.from({ length: 9 }, () => new Set())
   );
+  if (options.autoCandidates) {
+    notes = computeInitialCandidates();
+  }
   history = [];
   gameWon = false;
   timerStarted = false;
@@ -610,6 +646,7 @@ langButtons.forEach((btn) => {
 function openOptions() {
   hintLimitInput.value = options.hintLimit;
   highlightSameNumberInput.checked = options.highlightSameNumber;
+  autoCandidatesInput.checked = options.autoCandidates;
   optionsModal.classList.remove("hidden");
 }
 
@@ -621,6 +658,7 @@ function applyOptions() {
   const limit = parseInt(hintLimitInput.value, 10);
   options.hintLimit = isNaN(limit) || limit < 0 ? 0 : limit;
   options.highlightSameNumber = highlightSameNumberInput.checked;
+  options.autoCandidates = autoCandidatesInput.checked;
   saveOptions();
   render();
 }
@@ -632,6 +670,7 @@ optionsModal.addEventListener("click", (e) => {
 });
 hintLimitInput.addEventListener("input", applyOptions);
 highlightSameNumberInput.addEventListener("change", applyOptions);
+autoCandidatesInput.addEventListener("change", applyOptions);
 
 currentLang = localStorage.getItem(LANG_KEY) || "it";
 loadOptions();
