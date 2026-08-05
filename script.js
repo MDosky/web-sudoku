@@ -69,6 +69,7 @@ const STORAGE_KEY = "sudoku-stats";
 const LANG_KEY = "sudoku-lang";
 const OPTIONS_KEY = "sudoku-options";
 const DIFFICULTY_KEY = "sudoku-difficulty";
+const STATE_KEY = "sudoku-state";
 
 const boardEl = document.getElementById("board");
 const timerEl = document.getElementById("timer");
@@ -136,6 +137,60 @@ function saveOptions() {
   localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
 }
 
+function serializeNotes(notesGrid) {
+  return notesGrid.map((row) => row.map((set) => Array.from(set)));
+}
+
+function deserializeNotes(notesGrid) {
+  return notesGrid.map((row) => row.map((arr) => new Set(arr)));
+}
+
+function saveGameState() {
+  if (!initialBoard.length || !solution.length) return;
+  const state = {
+    initialBoard,
+    solution,
+    board,
+    notes: serializeNotes(notes),
+    currentDifficulty,
+    secondsElapsed,
+    hintsUsed,
+    notesMode,
+  };
+  localStorage.setItem(STATE_KEY, JSON.stringify(state));
+}
+
+function loadGameState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STATE_KEY));
+    if (!saved) return null;
+    if (
+      !Array.isArray(saved.notes) ||
+      saved.notes.length !== 9 ||
+      !saved.notes.every((row) => Array.isArray(row) && row.length === 9)
+    ) {
+      clearGameState();
+      return null;
+    }
+    return {
+      initialBoard: saved.initialBoard,
+      solution: saved.solution,
+      board: saved.board,
+      notes: deserializeNotes(saved.notes),
+      currentDifficulty: saved.currentDifficulty || "easy",
+      secondsElapsed: saved.secondsElapsed || 0,
+      hintsUsed: saved.hintsUsed || 0,
+      notesMode: saved.notesMode || false,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function clearGameState() {
+  localStorage.removeItem(STATE_KEY);
+}
+
 function deepCopyBoard(src) {
   return src.map((row) => [...row]);
 }
@@ -154,11 +209,14 @@ function startTimer() {
   if (timerStarted) return;
   stopTimer();
   timerStarted = true;
-  secondsElapsed = 0;
-  timerEl.textContent = "00:00";
+  secondsElapsed = secondsElapsed || 0;
+  timerEl.textContent = formatTime(secondsElapsed);
   timerInterval = setInterval(() => {
     secondsElapsed += 1;
     timerEl.textContent = formatTime(secondsElapsed);
+    if (secondsElapsed % 6 === 0) {
+      saveGameState();
+    }
   }, 1000);
 }
 
@@ -235,6 +293,7 @@ function setNotesMode(active) {
   notesBtn.classList.toggle("active", notesMode);
   modeLabelEl.classList.toggle("notes", notesMode);
   modeLabelEl.textContent = notesMode ? t("notes-mode") : t("number-mode");
+  saveGameState();
 }
 
 function toggleNotesMode() {
@@ -259,6 +318,7 @@ function undo() {
   board = state.board;
   notes = state.notes;
   gameWon = false;
+  saveGameState();
   render();
 }
 
@@ -285,6 +345,7 @@ function showHint() {
 
   if (found) {
     hintsUsed++;
+    saveGameState();
   }
   return found;
 }
@@ -331,6 +392,7 @@ function inputNumber(index, n) {
     }
   }
 
+  saveGameState();
   render();
   checkWin();
 }
@@ -343,6 +405,7 @@ function clearCell(index) {
   startTimer();
   pushHistory();
   board[r][c] = 0;
+  saveGameState();
   render();
 }
 
@@ -354,6 +417,7 @@ function checkWin() {
   }
   gameWon = true;
   stopTimer();
+  clearGameState();
   recordWin(currentDifficulty, secondsElapsed);
   winDifficultyEl.textContent = t(currentDifficulty);
   winTimeEl.textContent = formatTime(secondsElapsed);
@@ -533,6 +597,34 @@ function setupGame(newSolution, newInitialBoard) {
   secondsElapsed = 0;
   timerEl.textContent = "00:00";
   winModal.classList.add("hidden");
+  clearGameState();
+
+  difficultyButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.difficulty === currentDifficulty);
+  });
+
+  render();
+  boardEl.focus();
+}
+
+function restoreGame(state) {
+  solution = state.solution;
+  initialBoard = state.initialBoard;
+  board = state.board;
+  notes = state.notes;
+  currentDifficulty = state.currentDifficulty;
+  secondsElapsed = state.secondsElapsed;
+  hintsUsed = state.hintsUsed;
+  selectedIndex = -1;
+  history = [];
+  gameWon = false;
+  timerStarted = false;
+  stopTimer();
+  timerEl.textContent = formatTime(secondsElapsed);
+  winModal.classList.add("hidden");
+
+  setNotesMode(state.notesMode);
+  startTimer();
 
   difficultyButtons.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.difficulty === currentDifficulty);
@@ -677,4 +769,11 @@ loadOptions();
 applyTranslations();
 renderStats();
 initWorker();
-newGame(localStorage.getItem(DIFFICULTY_KEY) || "easy");
+
+const savedState = loadGameState();
+if (savedState) {
+  hideLoading();
+  restoreGame(savedState);
+} else {
+  newGame(localStorage.getItem(DIFFICULTY_KEY) || "easy");
+}
