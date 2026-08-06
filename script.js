@@ -89,6 +89,7 @@ const winModal = document.getElementById("win-modal");
 const winDifficultyEl = document.getElementById("win-difficulty");
 const winTimeEl = document.getElementById("win-time");
 const playAgainBtn = document.getElementById("play-again-btn");
+const closeWinBtn = document.getElementById("close-win-btn");
 const statsListEl = document.getElementById("stats-list");
 const difficultyButtons = document.querySelectorAll(".difficulty button");
 const numpadButtons = document.querySelectorAll("#numpad button");
@@ -710,6 +711,10 @@ undoBtn.addEventListener("click", undo);
 hintBtn.addEventListener("click", showHint);
 newGameBtn.addEventListener("click", () => newGame(currentDifficulty));
 playAgainBtn.addEventListener("click", () => newGame(currentDifficulty));
+closeWinBtn.addEventListener("click", () => winModal.classList.add("hidden"));
+winModal.addEventListener("click", (e) => {
+  if (e.target === winModal) winModal.classList.add("hidden");
+});
 
 document.getElementById("clear-btn").addEventListener("click", () => {
   if (selectedIndex < 0) return;
