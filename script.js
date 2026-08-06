@@ -538,6 +538,9 @@ function initWorker() {
       if (id !== pendingGameId) return;
       hideLoading();
       setupGame(newSolution, puzzle);
+      if (selectedIndex < 0) {
+        selectCell(0);
+      }
     };
     worker.onerror = (err) => {
       console.error("Worker error:", err);
@@ -774,6 +777,7 @@ const savedState = loadGameState();
 if (savedState) {
   hideLoading();
   restoreGame(savedState);
+  selectCell(0);
 } else {
   newGame(localStorage.getItem(DIFFICULTY_KEY) || "easy");
 }
