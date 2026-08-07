@@ -116,6 +116,7 @@ let options = {
 };
 let worker = null;
 let pendingGameId = 0;
+let lastHintBoardHash = "";
 
 function t(key) {
   return TRANSLATIONS[currentLang]?.[key] ?? TRANSLATIONS.en[key] ?? key;
@@ -323,12 +324,19 @@ function undo() {
   render();
 }
 
+function hashBoard(boardGrid) {
+  return boardGrid.map((row) => row.join("")).join("");
+}
+
 function showHint() {
   if (gameWon) return false;
   if (options.hintLimit > 0 && hintsUsed >= options.hintLimit) {
     alert(t("hint-exhausted"));
     return false;
   }
+
+  const currentHash = hashBoard(board);
+  if (currentHash === lastHintBoardHash) return false;
 
   const cells = boardEl.querySelectorAll(".cell");
   let found = false;
@@ -346,6 +354,7 @@ function showHint() {
 
   if (found) {
     hintsUsed++;
+    lastHintBoardHash = currentHash;
     saveGameState();
   }
   return found;
@@ -595,6 +604,7 @@ function setupGame(newSolution, newInitialBoard) {
   gameWon = false;
   timerStarted = false;
   hintsUsed = 0;
+  lastHintBoardHash = "";
   selectedIndex = -1;
   setNotesMode(false);
   stopTimer();
