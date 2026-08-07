@@ -328,6 +328,12 @@ function hashBoard(boardGrid) {
   return boardGrid.map((row) => row.join("")).join("");
 }
 
+function updateHintButtonState() {
+  const exhausted = options.hintLimit > 0 && hintsUsed >= options.hintLimit;
+  hintBtn.disabled = exhausted;
+  hintBtn.classList.toggle("disabled", exhausted);
+}
+
 function showHint() {
   if (gameWon) return false;
   if (options.hintLimit > 0 && hintsUsed >= options.hintLimit) {
@@ -355,6 +361,7 @@ function showHint() {
   if (found) {
     hintsUsed++;
     lastHintBoardHash = currentHash;
+    updateHintButtonState();
     saveGameState();
   }
   return found;
@@ -605,6 +612,7 @@ function setupGame(newSolution, newInitialBoard) {
   timerStarted = false;
   hintsUsed = 0;
   lastHintBoardHash = "";
+  updateHintButtonState();
   selectedIndex = -1;
   setNotesMode(false);
   stopTimer();
@@ -629,6 +637,7 @@ function restoreGame(state) {
   currentDifficulty = state.currentDifficulty;
   secondsElapsed = state.secondsElapsed;
   hintsUsed = state.hintsUsed;
+  updateHintButtonState();
   selectedIndex = -1;
   history = [];
   gameWon = false;

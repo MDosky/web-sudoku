@@ -106,6 +106,13 @@ button.active {
   border-color: var(--accent);
 }
 
+button:disabled,
+button.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--bg);
+}
+
 .status {
   display: flex;
   justify-content: space-between;
