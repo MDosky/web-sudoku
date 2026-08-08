@@ -341,9 +341,6 @@ function showHint() {
     return false;
   }
 
-  const currentHash = hashBoard(board);
-  if (currentHash === lastHintBoardHash) return false;
-
   const cells = boardEl.querySelectorAll(".cell");
   let found = false;
   cells.forEach((cell, i) => {
@@ -359,10 +356,13 @@ function showHint() {
   });
 
   if (found) {
-    hintsUsed++;
-    lastHintBoardHash = currentHash;
-    updateHintButtonState();
-    saveGameState();
+    const currentHash = hashBoard(board);
+    if (currentHash !== lastHintBoardHash) {
+      hintsUsed++;
+      lastHintBoardHash = currentHash;
+      updateHintButtonState();
+      saveGameState();
+    }
   }
   return found;
 }
