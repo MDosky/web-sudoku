@@ -85,6 +85,9 @@ const hintLimitInput = document.getElementById("hint-limit");
 const highlightSameNumberInput = document.getElementById("highlight-same-number");
 const autoCandidatesInput = document.getElementById("auto-candidates");
 const loadingOverlay = document.getElementById("loading-overlay");
+const evaluateForm = document.getElementById("evaluate-form");
+const evaluatePageContentInput = document.getElementById("evaluate-page-content");
+const evaluateBtn = document.getElementById("evaluate-btn");
 const winModal = document.getElementById("win-modal");
 const winDifficultyEl = document.getElementById("win-difficulty");
 const winTimeEl = document.getElementById("win-time");
@@ -288,6 +291,89 @@ function indexToRowCol(index) {
 
 function rowColToIndex(r, c) {
   return r * 9 + c;
+}
+
+function buildSudokuSolutionsPayload() {
+  const cellIds = [];
+  for (let i = 1; i <= 81; i++) {
+    cellIds.push(`C${i}`);
+  }
+
+  const cells = [];
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const index = rowColToIndex(r, c);
+      const id = cellIds[index];
+      const value = String(board[r][c] !== 0 ? board[r][c] : "");
+      const fixed = initialBoard[r][c] !== 0;
+      const noteSet = notes[r][c];
+
+      const candidates = [];
+      for (let n = 1; n <= 9; n++) {
+        const candidateId = `${id}_${n}`;
+        const hasNote = noteSet.has(n);
+        candidates.push({
+          candidate: {
+            id: candidateId,
+            edited: false,
+            value: hasNote ? String(n) : "",
+          },
+        });
+      }
+
+      cells.push({
+        cell: {
+          id,
+          value,
+          locked: fixed,
+          edited: true,
+          candidates,
+        },
+      });
+    }
+  }
+
+  return {
+    viewport: {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    },
+    grid: {
+      selectedCell: "",
+      cells,
+      history: [],
+      viewedHints: "",
+      editCandidateMode: false,
+    },
+    puzzleInfo: {
+      selectedPuzzleId: "",
+      activePuzzleId: "",
+    },
+    preferences: {
+      general: {
+        displayTooltips: true,
+        cellHighlighting: false,
+        stayPutAfterEdit: false,
+      },
+      partialSolving: {
+        nakedSingles: false,
+        nakedPairs: false,
+        nakedTriples: false,
+        nakedQuads: false,
+        hiddenSingles: false,
+        hiddenPairs: false,
+        hiddenTriples: false,
+        hiddenQuads: false,
+        pointingPairs: false,
+        pointingTriples: false,
+        xWing: false,
+        swordfish: false,
+        jellyfish: false,
+        xyWing: false,
+        xyzWing: false,
+      },
+    },
+  };
 }
 
 function setNotesMode(active) {
@@ -739,6 +825,12 @@ document.getElementById("clear-btn").addEventListener("click", () => {
   if (selectedIndex < 0) return;
   clearCell(selectedIndex);
   boardEl.focus();
+});
+
+evaluateBtn.addEventListener("click", () => {
+  const payload = buildSudokuSolutionsPayload();
+  evaluatePageContentInput.value = JSON.stringify(payload);
+  evaluateForm.submit();
 });
 
 difficultyButtons.forEach((btn) => {

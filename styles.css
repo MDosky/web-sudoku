@@ -305,6 +305,26 @@ main {
   font-size: 0.8rem;
 }
 
+.evaluate-form {
+  text-align: center;
+  margin: -0.5rem 0 0;
+}
+
+.evaluate-link {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.evaluate-link:hover {
+  color: var(--accent);
+  background: transparent;
+}
+
 .secondary-actions {
   display: flex;
   justify-content: center;

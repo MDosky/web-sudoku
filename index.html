@@ -67,6 +67,13 @@
       <kbd>r</kbd> attiva le note, <kbd>z</kbd> annulla, <kbd>d</kbd> cancella la cella, <kbd>h</kbd> evidenzia gli errori.
     </p>
 
+    <form id="evaluate-form" action="https://www.sudoku-solutions.com/" method="post" target="_blank" class="evaluate-form">
+      <input type="hidden" name="EVENT" value="RATE" />
+      <input type="hidden" name="VIEWED_HINTS" value="" />
+      <input type="hidden" name="PAGE_CONTENT" id="evaluate-page-content" value="" />
+      <button type="button" id="evaluate-btn" class="evaluate-link">Evaluate on sudoku-solutions.com</button>
+    </form>
+
     <section class="stats">
       <h2 data-i18n="statistics">Statistiche</h2>
       <div id="stats-list"></div>
